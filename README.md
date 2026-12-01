@@ -1,43 +1,46 @@
-# QNX Real-Time Watchdog
+# whylate
 
-A software crash-test demo on **QNX 8.0**: a critical 1 kHz task must keep its timing while a secondary task crashes, gets restarted, and the CPU is saturated.
+A command-line tool for QNX 8.0 that tells you **why** a real-time program missed its deadline.
 
-Hackathon project, work in progress.
+> **Status: idea stage.** The tool described below is not implemented yet. The name is provisional.
 
-## Concept
+## The problem
 
-| Component | Role |
-|-----------|------|
-| **Pilot** | Critical task running at 1 kHz under `SCHED_FIFO`. It must never be late. |
-| **Camera** | Lower-priority task doing non-urgent work. |
-| **Watchdog** | Monitors the camera and restarts it when it crashes or stops responding. |
-| **Dashboard** | Web page on the host showing the pilot's jitter live, with "Crash" and "Saturate CPU" buttons. |
+A real-time program must do its work before a deadline. When it is late, a timing measurement shows *that* it happened, but finding the cause means reading through thousands of kernel events.
 
-## Status
+## The idea
 
-- [x] 1 kHz `SCHED_FIFO` loop with period and jitter measured by `ClockCycles()`
-- [ ] Live telemetry to the dashboard
-- [ ] Camera task and watchdog
-- [ ] Fault injection (crash, CPU load)
+Give the tool the PID of a running program and its timing requirements. It observes the program through the QNX instrumented kernel, detects missed deadlines and explains each one. The program does not need to be modified.
 
-## Requirements
+Planned usage (illustrative, values are made up):
 
-- Windows host with the QNX SDP 8.0 installed in `%USERPROFILE%\qnx800`
-- A QNX 8.0 x86_64 QEMU target in `%USERPROFILE%\qnxprojects\targets\qemu-qnx800-x86_64`
-- QEMU installed in `%ProgramFiles%\qemu`
-- Windows OpenSSH client
+```
+$ whylate --pid 1234 --period 10ms --deadline 2ms --duration 30s
 
-## Build and run
-
-```bat
-run.bat
+FAIL  thread 1: deadline missed at t=4.213 s (3.1 ms late)
+Cause: preempted for 2.8 ms by "camera" (PID 5678, priority 70 > 60)
+Hint:  lower the priority of "camera" below 60
 ```
 
-The script builds the program, boots the QNX VM if needed, copies the binary over SSH and runs it (you are asked for the `qnxuser` password).
+## Planned features
 
-It prints the minimum, average and maximum period, jitter statistics (average, p99, max) and the number of periods longer than 1.5 ms.
+| Priority | Feature |
+|----------|---------|
+| 1 | Capture kernel events for one process |
+| 1 | Per-thread period, jitter, CPU load and missed deadlines |
+| 1 | PASS/FAIL verdict, usable in automated tests |
+| 1 | Root cause: preemption by a higher-priority thread |
+| 2 | Root cause: waiting on a mutex |
+| 2 | Example programs, one that passes and one that fails |
 
-Note: under QEMU without hardware acceleration, measured jitter also depends on the host machine.
+## Why QNX
+
+The analysis relies on the tracing facility of the QNX instrumented kernel, which records when each thread runs, is preempted or blocks.
+
+## Limitations
+
+- The user must provide the period and the deadline: the tool cannot guess them.
+- In a virtual machine, the host can delay the whole guest. Timing results obtained that way are not representative of real hardware.
 
 ## License
 
