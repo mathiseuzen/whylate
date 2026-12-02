@@ -30,7 +30,7 @@ Design notes:
 
 ## 5.4 Manual alternative
 
-From a shell with the SDP environment loaded: `make` in `target/`, copy `whylate` to the target with `scp`, then run `whylate list` there as root. `whylate list --threads` is compiled but not yet run on the VM.
+From a shell with the SDP environment loaded: `make` in `target/` (it builds `whylate` and `rt_demo`), copy `whylate` to the target with `scp`, then run `whylate list` or `whylate list --threads` there as root. `run.bat` does not run `rt_demo`; see [§5.7](#57-test-program-rt_demo).
 
 ## 5.5 Open a shell on the VM
 
@@ -51,3 +51,43 @@ The SSH server asks for the root password. The `MACs` option is the one `run.bat
 | "N process(es) not readable (Operation not permitted)" on stderr | the user is not root; run as root (confirmed on the VM) |
 | NAME column shows `?` for some processes | the program path could not be read for that process (to verify why) |
 | VM does not respond | check the QEMU window; do not enable hardware acceleration |
+| `rt_demo`: "cannot set FIFO priority" on stderr | not run as root, so the run is not real-time and its result means nothing (to verify) |
+
+## 5.7 Test program: rt_demo
+
+`rt_demo` (source `target/src/rt_demo.c`) is a small **periodic** program, written to test whylate against. It is built by `make` in `target/` as `target/rt_demo` (ignored by git). Its status: **compiles with `qcc`, not yet run on the VM**. All its expected results below are to verify.
+
+### What it does
+
+- Every **period** (default 10 ms) it wakes at an absolute time, the **release** of that activation. It does not use "sleep for 10 ms", so timing errors do not add up (see [§1.5](01-real-time.md#15-measuring-jitter-the-principle)).
+- It then does **work** (default 1 ms) by **busy spinning**: it keeps reading the clock instead of sleeping, so the CPU stays busy for the whole time.
+- The **response time** is the time from the release to the end of the work. If it is larger than the **deadline** (default 2 ms), the cycle is a **miss**.
+- It runs for the **duration** (default 10 s), then prints the cycles, the worst response, the misses and `PASS` or `FAIL`. Exit code 0 for PASS, 1 for FAIL, 2 for a usage error.
+- It runs under `SCHED_FIFO` at priority 50 (see [§1.3](01-real-time.md#13-the-scheduler)), so only a higher-priority thread can delay it. It needs root.
+
+Options: `--period ms`, `--deadline ms`, `--work ms`, `--duration s`, and `--stress`.
+
+### The stress mode
+
+`--stress` starts a second thread at priority 60, higher than the main loop. Every 50 ms it spins for 4 ms. When it runs, it **preempts** the main loop ([§1.4](01-real-time.md#14-why-deadlines-are-missed)), so the main loop's response grows. This is the cause a whylate analysis should later name.
+
+Both threads are **pinned** to CPU 0 (a CPU pin, or run mask, is the set of CPUs a thread may use). The VM has two CPUs; without the pin the two threads would run on different CPUs and the preemption would not happen.
+
+### Expected results (to verify)
+
+| Run | Expected verdict |
+|-----|------------------|
+| `rt_demo` | PASS |
+| `rt_demo --stress` | FAIL |
+
+Caveat: the VM is emulated and the host can pause it ([QNX §2.6](02-qnx.md)), so even the normal run may show misses.
+
+### Running it on the VM
+
+Copy the binary from the Windows host, with the VM running (a single command, as used for the workflow in [§5.2](#52-the-one-command-workflow)):
+
+```
+ssh -o MACs=hmac-sha2-256 -p 2222 root@127.0.0.1 "cat > /tmp/rt_demo && chmod +x /tmp/rt_demo" < target\rt_demo
+```
+
+Then, in a root shell on the VM: `/tmp/rt_demo`, and `/tmp/rt_demo --stress`.

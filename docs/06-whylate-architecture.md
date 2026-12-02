@@ -46,9 +46,9 @@ The tool **cannot guess** the period and deadline: they are requirements of the 
 
 ## 6.6 Roadmap
 
-1. Command-line tool and process listing (`whylate list`, [chapter 4](04-whylate-cli.md)). `list` runs on the VM as root (verified). `list --threads` (per-thread priority and state) is compiled but not yet run. The jitter baseline was removed.
-2. Capture kernel events for one process.
-3. Per-thread period, jitter, CPU load and missed deadlines, with PASS/FAIL.
-4. Cause: preemption.
-5. Cause: mutex wait.
-6. Example programs: one that passes, one that fails.
+1. **Done:** command-line tool and process listing (`whylate list` and `list --threads`, [chapter 4](04-whylate-cli.md)), verified on the VM as root.
+2. **Done, run to verify:** test program `rt_demo`, one example that should pass and one that should fail with `--stress` ([§5.7](05-build-and-run.md#57-test-program-rt_demo)). The jitter baseline was removed earlier.
+3. **Next:** `whylate watch`: per-thread period, jitter, CPU load and missed deadlines, with PASS/FAIL.
+4. Then: capture kernel events for one process (kernel trace).
+5. Cause: preemption.
+6. Cause: mutex wait.

@@ -2,7 +2,7 @@
 
 A command-line tool for QNX 8.0 that tells you **why** a real-time program missed its deadline.
 
-> **Status: early development.** Only `whylate list` and `whylate list --threads` (list processes and threads) exist. Everything else below is planned. The name is provisional.
+> **Status: early development.** Only `whylate list` and `whylate list --threads` (list processes and threads) exist. The test program `rt_demo` (periodic loop, with an optional stress mode) also exists. Everything else below is planned. The name is provisional.
 
 ## What it is
 

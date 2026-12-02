@@ -45,7 +45,7 @@ Real-time systems use **priority-based** scheduling:
 | `SCHED_RR` | Like FIFO, but threads of the *same* priority take turns. |
 | `SCHED_OTHER` | Default policy, no real-time guarantee. |
 
-The removed jitter test ran under **`SCHED_FIFO`**: only a higher-priority thread or a hardware interrupt can interrupt it.
+The removed jitter test ran under **`SCHED_FIFO`**: only a higher-priority thread or a hardware interrupt can interrupt it. The test program `rt_demo` does the same ([chapter 5](05-build-and-run.md#57-test-program-rt_demo)).
 
 ### Thread states and why READY matters
 

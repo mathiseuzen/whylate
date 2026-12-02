@@ -1,8 +1,8 @@
 # 4. The whylate CLI and process listing
 
-`target/src/main.c` and `target/src/process.c` / `process.h` are the only code in the project today. They form **whylate**'s first version: a command-line program that lists the running processes on the QNX target, and their threads. It is the foundation the planned analysis will build on (see [chapter 6](06-whylate-architecture.md)). The earlier jitter test, `rt_test`, has been removed from the tree.
+`target/src/main.c` and `target/src/process.c` / `process.h` are the only code in the project today. They form **whylate**'s first version: a command-line program that lists the running processes on the QNX target, and their threads. It is the foundation the planned analysis will build on (see [chapter 6](06-whylate-architecture.md)). The earlier jitter test, `rt_test`, has been removed from the tree. A separate test program, `rt_demo`, is built next to it (see [§5.7](05-build-and-run.md#57-test-program-rt_demo)).
 
-> **Verification status.** `whylate list` has been run on the QNX VM, as root. `whylate list --threads` is compiled with `qcc` but **not yet run** on the VM. The table in [§4.7](#47-verification-status) lists what is checked and what is not.
+> **Verification status.** `whylate list` and `whylate list --threads` have both been run on the QNX VM, as root. The `--threads` output matches `pidin`'s. The table in [§4.7](#47-verification-status) lists what is checked and what is not.
 
 ## 4.1 What a CLI is
 
@@ -13,7 +13,7 @@ whylate is **CLI-only**: there is no graphical interface and no daemon (backgrou
 | Command | Status | What it does |
 |---------|--------|--------------|
 | `list` | implemented, run on the VM | prints one line per running process |
-| `list --threads` | implemented, **compiled only** | prints one line per thread: priority, policy and state |
+| `list --threads` | implemented, run on the VM | prints one line per thread: priority, policy and state |
 | `list --help` | implemented | usage of the `list` command |
 | `help`, `version` | implemented | usage text and version `0.1.0` |
 | anything else | implemented | prints an error and the usage, exit code 2 |
@@ -77,7 +77,7 @@ Illustrative output (not from a real run; priorities and states are made up):
 
 - **TID**: thread identifier, unique inside its process.
 - **PRIO**: the thread's priority. On QNX a higher number is more important (see [chapter 1](01-real-time.md#13-the-scheduler)).
-- **Policy letter**, glued to the priority: `f` = FIFO, `r` = round-robin, `o` = other (the default), `s` = sporadic, `?` = unknown. These are the POSIX scheduling policies of [§1.3](01-real-time.md#13-the-scheduler).
+- **Policy letter**, glued to the priority: `f` = FIFO, `r` = round-robin, `o` = other (the default), `s` = sporadic, `i` = interrupt service thread (the QNX policy `SCHED_HIGH_PRIORITY_IST`, seen on the VM), `?` = unknown. The first four are the POSIX scheduling policies of [§1.3](01-real-time.md#13-the-scheduler).
 - **STATE**: what the thread is doing or waiting for at the moment of the snapshot. The table below gives the meaning of the names printed by the code.
 
 | State | General meaning | Why it matters |
@@ -96,13 +96,13 @@ Illustrative output (not from a real run; priorities and states are made up):
 | `STOPPED` | halted, for example by a signal or a debugger | not running on purpose |
 | `DEAD` | the thread has ended | |
 
-The code also names `MQ_SEND`, `MQ_RECEIVE`, `SIGSUSPEND`, `SIGWAITINFO`, `WAITPAGE`, `WAITCTX`, `RWLOCK_RD`, `RWLOCK_WR`, `BARRIER` and `PIPE`. Their general meanings are the obvious ones (message queue, signal, page-in, context wait, read-write lock, barrier, pipe). The exact list and numbering are to verify against the QNX 8.0 headers (`sys/procfs.h`). An unknown value prints as `?`.
+The code also names `MQ_SEND`, `MQ_RECEIVE`, `SIGSUSPEND`, `SIGWAITINFO`, `WAITPAGE`, `WAITCTX`, `RWLOCK_RD`, `RWLOCK_WR`, `BARRIER` and `PIPE`, and, added after the first VM run, `CREATE`, `DESTROY`, `MUON_MUTEX`, `TRACEBUFFER`, `INTR_ATTACH`, `TIMER_DELEG` and `SEND_NOTIFY`. The general meanings of the first group are the obvious ones (message queue, signal, page-in, context wait, read-write lock, barrier, pipe). A thread of `procnto` that showed `?` before the names were added is probably in `TRACEBUFFER` (to verify). State number 23 has no name and still prints `?`. An unknown value prints as `?`.
 
-> **To verify:** the state names above describe the general meaning. They are not yet checked against the QNX 8.0 documentation or against a run of `--threads`.
+> **To verify:** the state names have been printed by a run on the VM, but their meanings, and the exact numbering, are not yet checked against the QNX 8.0 headers (`sys/procfs.h`) or documentation.
 
 ### Comparison with `pidin`
 
-QNX ships **`pidin`**, a built-in utility that prints processes and threads from the same kernel data. It is the existing QNX equivalent: `whylate list --threads` covers the same kind of table, and `pidin` is the reference to compare against. (To verify: its exact output and options on QNX 8.0.)
+QNX ships **`pidin`**, a built-in utility that prints processes and threads from the same kernel data. On the VM, the output of `whylate list --threads` matches the output of `pidin`, which makes `pidin` the reference for this command. (To verify: `pidin`'s options on QNX 8.0.)
 
 ## 4.6 Limits
 
@@ -121,9 +121,10 @@ QNX ships **`pidin`**, a built-in utility that prints processes and threads from
 | `whylate list` runs on the QNX VM | **verified on the VM** (yes) |
 | `whylate list` as root; non-root gets "Operation not permitted" on `/proc/<pid>/as` | **verified on the VM** |
 | NAME with a leading `/` | part of the `list` output, verified on the VM |
-| `whylate list --threads` | **compiled only** (`qcc`), **not yet run** on the VM |
-| `DCMD_PROC_TIDSTATUS` behaviour and state names | to verify with a run of `--threads` and against the QNX 8.0 headers |
-| `pidin` output compared with `--threads` | to verify |
+| `whylate list --threads` runs on the VM | **verified on the VM** (yes) |
+| `DCMD_PROC_TIDSTATUS` loop | works on the VM; state names and numbering to verify against the QNX 8.0 headers |
+| `list --threads` output compared with `pidin` | **verified on the VM**: matches |
+| policy letter `i` (IST) and the added state names | seen on the VM; meanings to verify (see [§4.5](#45-whylate-list---threads)) |
 
 The build and the run on the VM are driven by `run.bat` ([chapter 5](05-build-and-run.md)). `run.bat` runs `whylate list` only, not `--threads`.
 

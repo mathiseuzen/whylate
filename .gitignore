@@ -1,3 +1,4 @@
 # build outputs
 target/whylate
+target/rt_demo
 *.o

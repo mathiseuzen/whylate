@@ -13,7 +13,10 @@
 | **Determinism** | Same situation, same timing: response time is predictable. |
 | **Drift** | Accumulated timing error from relative sleeps. |
 | **Host / target** | The machine you develop on / the machine the program runs on. |
+| **Interrupt service thread (IST)** | A thread that handles hardware interrupts; shown as policy `i` by `whylate list --threads`. |
 | **Instrumented kernel** | QNX kernel variant that records timestamped events (scheduling, interrupts, calls). |
+| **Busy spin** | Waiting by repeatedly reading the clock instead of sleeping; the CPU stays busy. Used by `rt_demo` to simulate work. |
+| **CPU pinning** | Restricting a thread to a set of CPUs (a run mask); `rt_demo` pins both threads to CPU 0 so they compete. |
 | **Jitter** | Gap between measured and intended period. |
 | **Latency** | Delay between an event and the code reacting to it. |
 | **Linker** | Assembles compiled objects and libraries into an executable. |
@@ -26,7 +29,10 @@
 | **pidin** | Built-in QNX utility that prints processes and threads; the existing equivalent of `whylate list --threads`. |
 | **POSIX** | Standard Unix-like API (threads, timers, files). |
 | **/proc** | Directory in which each running process appears as a numbered entry; `/proc/<pid>/as` is a process's address-space entry. |
+| **Period** | Time between two activations of a periodic task. |
 | **Preemption** | A higher-priority thread interrupting a lower-priority one. |
+| **Release** | The instant an activation becomes due (start of its period). Response time is measured from here. |
+| **Response time** | Time from an activation's release to the end of its work. A deadline miss is a response time above the deadline. |
 | **Priority** | A thread's importance to the scheduler. |
 | **Priority inheritance** | A mutex holder temporarily takes the priority of the highest waiter, preventing priority inversion. |
 | **Priority inversion** | A high-priority thread delayed by a lower-priority one via a lock. |
