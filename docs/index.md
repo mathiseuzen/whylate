@@ -1,4 +1,4 @@
-# Documentation: whylate / qnx-rt-watchdog
+# Documentation: whylate
 
 This documentation is both the **technical reference** of the tool and a **course**: it starts from zero (what is real time? what is QNX? why C?) and builds up to the design of the tool.
 
@@ -19,7 +19,7 @@ This documentation is both the **technical reference** of the tool and a **cours
 ## Repository map
 
 ```
-qnx-rt-watchdog/
+whylate/
 ├── README.md              short pitch of the whylate idea
 ├── docs/                  this documentation
 ├── run.bat                Windows script: build, start the VM, copy and run

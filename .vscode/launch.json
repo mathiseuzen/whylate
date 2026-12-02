@@ -4,10 +4,10 @@
     {
       "type": "qnx-gdb",
       "request": "launch",
-      "name": "QNX: qnx-rt-watchdog",
+      "name": "QNX: whylate",
       "gdb": "gdb",
       "program": "${command:qnx.autodetectBinary}",
-      "remotePath": "qnx-rt-watchdog",
+      "remotePath": "whylate",
       "qnxtarget": "default",
       "upload": true,
       "stopAtEntry": true,

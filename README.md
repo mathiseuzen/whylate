@@ -4,13 +4,22 @@ A command-line tool for QNX 8.0 that tells you **why** a real-time program misse
 
 > **Status: idea stage.** The tool described below is not implemented yet. The name is provisional.
 
+## What it is
+
+A software that **analyzes the QNX kernel and watches the processes that are running**. For each watched process it checks that:
+
+- **it stays on schedule**: its threads run at the expected period, without drifting or jittering beyond what is allowed;
+- **nothing is missed**: no deadline is overrun and no expected activation is skipped.
+
+When something goes wrong, it reports which process failed and what the kernel was doing at that moment.
+
 ## The problem
 
 A real-time program must do its work before a deadline. When it is late, a timing measurement shows *that* it happened, but finding the cause means reading through thousands of kernel events.
 
 ## The idea
 
-Give the tool the PID of a running program and its timing requirements. It observes the program through the QNX instrumented kernel, detects missed deadlines and explains each one. The program does not need to be modified.
+Give the tool the PID of a running program and its timing requirements. It observes the program through the QNX instrumented kernel, checks its timing against those requirements, detects missed deadlines and explains each one. The program does not need to be modified.
 
 Planned usage (illustrative, values are made up):
 

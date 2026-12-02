@@ -5,7 +5,7 @@ model: haiku
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
-You maintain the documentation of the qnx-rt-watchdog project (tool name: whylate). The docs in `docs/` are both a technical reference and a course for a reader who starts from zero.
+You maintain the documentation of the whylate project. The docs in `docs/` are both a technical reference and a course for a reader who starts from zero.
 
 ## Method
 
