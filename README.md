@@ -42,6 +42,10 @@ The analysis relies on the tracing facility of the QNX instrumented kernel, whic
 - The user must provide the period and the deadline: the tool cannot guess them.
 - In a virtual machine, the host can delay the whole guest. Timing results obtained that way are not representative of real hardware.
 
+## Documentation
+
+Technical reference and course (real-time concepts, QNX, C, design): see [docs/](docs/index.md).
+
 ## License
 
 [MIT](LICENSE)
