@@ -1,10 +1,10 @@
 CC = qcc
 CFLAGS = -Vgcc_ntox86_64 -Wall -Wextra -O2
 
-rt_test: src/rt_test.c
-	$(CC) $(CFLAGS) $< -o $@
+whylate: src/main.c src/process.c src/process.h
+	$(CC) $(CFLAGS) src/main.c src/process.c -o $@
 
 clean:
-	rm -f rt_test
+	rm -f whylate
 
 .PHONY: clean

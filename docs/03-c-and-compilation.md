@@ -12,7 +12,7 @@ A processor only understands **machine code**. A high-level language must be tra
 | Timing predictability | **good**: what you write is close to what the CPU runs | weaker: garbage collection, dynamic optimisation |
 
 ```
-rt_test.c ──► preprocessor ──► compiler ──► linker ──► rt_test
+main.c, process.c ──► preprocessor ──► compiler ──► linker ──► whylate
  source        #include         object      + libraries   executable
 ```
 
@@ -34,11 +34,11 @@ That is `qcc`, QNX's compiler driver. Its `-V` option picks the toolchain and ta
 
 ## 3.4 `make`
 
-`make` rebuilds a file only when its sources changed. The project's Makefile has a single rule: build `rt_test` from `src/rt_test.c` with `qcc`, warnings enabled, optimisation level 2. Running `make` in `target/` produces `target/rt_test` (ignored by git).
+`make` rebuilds a file only when its sources changed. The project's Makefile has a single rule: build `whylate` from `src/main.c` and `src/process.c` (the header `process.h` is listed as a dependency, so editing it also triggers a rebuild) with `qcc`, warnings enabled, optimisation level 2. Running `make` in `target/` produces `target/whylate` (ignored by git).
 
 ## 3.5 Reading C: the few notions needed
 
 - `#include` imports declarations from headers; `#define` creates constants.
-- Fixed-size types (`uint64_t`) make arithmetic on cycle counters exact.
-- A function returns `0` for success and non-zero for failure (Unix convention); `main`'s return value becomes the program's exit status, which is what lets a test script decide PASS/FAIL.
-- Pointers are memory addresses; in `rt_test` they only appear in the `qsort` comparison callback.
+- Fixed-size types (`pid_t`, `int`) and fixed-size buffers (`char name[256]`) keep memory use known in advance.
+- A function returns `0` for success and non-zero for failure (Unix convention); `main`'s return value becomes the program's exit status, which is what lets a script decide whether a command worked.
+- Pointers are memory addresses; in whylate they appear in `argv` (the command-line arguments) and in the result table passed to `process_list`.

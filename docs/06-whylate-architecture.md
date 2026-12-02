@@ -46,7 +46,7 @@ The tool **cannot guess** the period and deadline: they are requirements of the 
 
 ## 6.6 Roadmap
 
-1. `rt_test`: baseline jitter measurement. **Done.**
+1. Command-line tool and process listing (`whylate list`, [chapter 4](04-whylate-cli.md)). `list` runs on the VM as root (verified). `list --threads` (per-thread priority and state) is compiled but not yet run. The jitter baseline was removed.
 2. Capture kernel events for one process.
 3. Per-thread period, jitter, CPU load and missed deadlines, with PASS/FAIL.
 4. Cause: preemption.

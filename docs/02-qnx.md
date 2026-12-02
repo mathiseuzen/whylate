@@ -23,8 +23,8 @@ We do not develop *on* QNX here. We develop on **Windows (host)** and run on a *
 ```
  HOST (Windows 11)                          TARGET (QEMU VM, QNX 8.0 x86_64)
  ┌──────────────────────────┐   SSH :2222   ┌───────────────────────┐
- │ VS Code, make, qcc       │ ────────────► │ runs rt_test under    │
- │ builds the x86_64 binary │  binary sent  │ SCHED_FIFO            │
+ │ VS Code, make, qcc       │ ────────────► │ runs whylate list     │
+ │ builds the x86_64 binary │  binary sent  │                       │
  └──────────────────────────┘               └───────────────────────┘
 ```
 
@@ -34,11 +34,11 @@ The SDP provides, on the host, the compiler (`qcc`), the target's headers and li
 
 | Element | Role |
 |---------|------|
-| `ClockCycles()` | reads the CPU cycle counter: very cheap, very precise |
-| System page (`syspage`) | boot-time hardware info, notably the cycle counter frequency, needed to convert cycles to seconds |
-| `clock_nanosleep` with an absolute time | POSIX sleep-until used to keep a drift-free period |
-| `SCHED_FIFO` via `pthread_setschedparam` | puts a thread in the real-time class |
-| `CLOCK_MONOTONIC` | clock that never goes backwards: the right one to measure durations |
+| `/proc/<pid>/as` | per-process entry in the `/proc` directory, the handle whylate opens to query a process |
+| `devctl()` | sends a control command to a resource; whylate uses it with `DCMD_PROC_INFO`, `DCMD_PROC_MAPDEBUG_BASE` and, for `list --threads`, `DCMD_PROC_TIDSTATUS` (per-thread priority, policy and state) |
+| root | needed to open `/proc/<pid>/as` of other processes; an ordinary user gets "Operation not permitted" (confirmed on the VM) |
+
+The timing primitives of the removed jitter test (`ClockCycles()`, the system page, `clock_nanosleep` with an absolute time, `SCHED_FIFO` via `pthread_setschedparam`, `CLOCK_MONOTONIC`) are not used by the code today. They are relevant to the planned timing analysis.
 
 ## 2.5 The instrumented kernel (the key to whylate)
 
@@ -57,7 +57,7 @@ In QEMU the "machine" running QNX is a **process of the Windows host**. Windows 
 Consequences:
 
 - **Maximum** jitter measured in the VM is polluted by the host and does not represent real hardware.
-- `rt_test` therefore fails only when the **average** period is off target, and counts long periods separately.
+- The removed jitter test therefore failed only when the **average** period was off target. Any future timing measurement should follow the same rule.
 - `run.bat` does not enable hardware acceleration (`-accel whpx`): QNX does not boot with it (observed).
 
 For valid numbers, use a real board, or at least a lightly loaded host.

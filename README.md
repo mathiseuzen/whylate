@@ -2,7 +2,7 @@
 
 A command-line tool for QNX 8.0 that tells you **why** a real-time program missed its deadline.
 
-> **Status: idea stage.** The tool described below is not implemented yet. The name is provisional.
+> **Status: early development.** Only `whylate list` and `whylate list --threads` (list processes and threads) exist. Everything else below is planned. The name is provisional.
 
 ## What it is
 
@@ -41,6 +41,21 @@ Hint:  lower the priority of "camera" below 60
 | 1 | Root cause: preemption by a higher-priority thread |
 | 2 | Root cause: waiting on a mutex |
 | 2 | Example programs, one that passes and one that fails |
+
+## Install and use
+
+On the QNX machine you only need the `whylate` binary, cross-compiled for its architecture (x86_64 or aarch64le):
+
+1. Copy it to the machine (for example with `scp`) and run `chmod +x whylate`.
+2. Open a shell on the machine **as root**. Without root, QNX refuses to let a program inspect other processes.
+3. Run it:
+
+```
+whylate list      # list the running processes
+whylate help      # all commands
+```
+
+`run.bat` is for developers only: from Windows it builds the program, starts the QNX virtual machine, copies the binary there and runs it. End users never need it.
 
 ## Why QNX
 

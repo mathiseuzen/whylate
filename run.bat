@@ -31,9 +31,9 @@ ping -n 3 127.0.0.1 >nul
 goto :boucle
 
 :lancer
-echo [3/3] Copie et execution (mot de passe de qnxuser)
+echo [3/3] Copie et execution (mot de passe de root)
 rem Le binaire passe par l'entree standard : un seul mot de passe au lieu de deux.
-"%SSH%" -o MACs=hmac-sha2-256 -p 2222 qnxuser@127.0.0.1 "cat > /tmp/rt_test && chmod +x /tmp/rt_test && /tmp/rt_test" < "%~dp0target\rt_test"
+"%SSH%" -o MACs=hmac-sha2-256 -p 2222 root@127.0.0.1 "cat > /tmp/whylate && chmod +x /tmp/whylate && /tmp/whylate list" < "%~dp0target\whylate"
 if errorlevel 1 echo ECHEC de l'execution.
 
 :fin

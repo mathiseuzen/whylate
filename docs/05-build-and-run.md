@@ -14,11 +14,12 @@ Double-click or run `run.bat`. It performs three stages:
 |-------|--------------|-----|
 | 1. Build | loads the SDP environment, runs `make` in `target/` | produce a QNX executable |
 | 2. VM | starts QEMU unless it is already running, then waits until the SSH server answers | the target must be up |
-| 3. Run | sends the binary over SSH and executes it on the target | run where QNX's real-time scheduler is |
+| 3. Run | sends the binary over SSH and runs `whylate list` on the target as root | run where QNX's processes exist; root is needed to read them (see [§4.3](04-whylate-cli.md#43-running-as-root)) |
 
 Design notes:
 
 - **Networking**: QEMU forwards the host's local port 2222 to the guest's SSH port, reachable from this PC only.
+- **Root**: the SSH session logs in as `root`, because whylate cannot read other processes as an ordinary user.
 - **Binary transfer**: the executable is piped into the SSH command's standard input and written to the target's temporary directory. One SSH connection means one password prompt instead of two (`scp` + `ssh`).
 - **No hardware acceleration**: QNX does not boot with it, so the VM is emulated and slower, which also affects timing (see [QNX §2.6](02-qnx.md)).
 - **Readiness check**: waiting for the SSH banner (not just an open port) avoids racing the guest's startup.
@@ -29,13 +30,24 @@ Design notes:
 
 ## 5.4 Manual alternative
 
-From a shell with the SDP environment loaded: `make` in `target/`, copy `rt_test` to the target with `scp`, run it there. Running as a user allowed to use real-time priorities may be required.
+From a shell with the SDP environment loaded: `make` in `target/`, copy `whylate` to the target with `scp`, then run `whylate list` there as root. `whylate list --threads` is compiled but not yet run on the VM.
 
-## 5.5 Common problems
+## 5.5 Open a shell on the VM
+
+While the VM runs (started by `run.bat`), open a root shell from the host:
+
+```
+ssh -o MACs=hmac-sha2-256 -p 2222 root@127.0.0.1
+```
+
+The SSH server asks for the root password. The `MACs` option is the one `run.bat` uses; why it is needed is to verify. Once logged in, `pidin` is QNX's built-in tool for a process and thread table similar to `whylate list --threads` (see [§4.5](04-whylate-cli.md#45-whylate-list---threads)).
+
+## 5.6 Common problems
 
 | Symptom | Likely cause |
 |---------|--------------|
 | `qcc` not found | the SDP environment script was not loaded |
-| "pthread_setschedparam: ..." | not enough privilege for `SCHED_FIFO` at that priority |
+| "whylate list: cannot read /proc" | `/proc` cannot be opened at all (to verify the cause) |
+| "N process(es) not readable (Operation not permitted)" on stderr | the user is not root; run as root (confirmed on the VM) |
+| NAME column shows `?` for some processes | the program path could not be read for that process (to verify why) |
 | VM does not respond | check the QEMU window; do not enable hardware acceleration |
-| Large max jitter, small average | host interference on the VM, not a bug |
