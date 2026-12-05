@@ -32,8 +32,8 @@ goto :boucle
 
 :lancer
 echo [3/3] Copie et execution (mot de passe de root)
-rem Le binaire passe par l'entree standard : un seul mot de passe au lieu de deux.
-"%SSH%" -o MACs=hmac-sha2-256 -p 2222 root@127.0.0.1 "cat > /tmp/whylate && chmod +x /tmp/whylate && /tmp/whylate list" < "%~dp0target\whylate"
+rem Les deux binaires passent par l'entree standard (archive tar) : un seul mot de passe.
+tar -cf - -C "%~dp0target" whylate rt_demo | "%SSH%" -o MACs=hmac-sha2-256 -p 2222 root@127.0.0.1 "cd /tmp && tar xf - && chmod +x whylate rt_demo && echo --- whylate list && ./whylate list && echo --- rt_demo && ./rt_demo ; echo --- rt_demo --stress && ./rt_demo --stress"
 if errorlevel 1 echo ECHEC de l'execution.
 
 :fin

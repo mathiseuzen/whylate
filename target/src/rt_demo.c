@@ -3,6 +3,7 @@
  *   --stress   : a higher-priority thread hogs the CPU now and then -> expected FAIL
  * Run as root (real-time priorities need it). */
 #include <pthread.h>
+#include <stdint.h>
 #include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,8 +38,8 @@ static void setup_thread(int prio)
     struct sched_param sp = { .sched_priority = prio };
     if (pthread_setschedparam(pthread_self(), SCHED_FIFO, &sp))
         fprintf(stderr, "rt_demo: cannot set FIFO priority %d (run as root)\n", prio);
-    unsigned mask = 1;
-    if (ThreadCtl(_NTO_TCTL_RUNMASK, &mask) == -1)
+    /* RUNMASK takes the mask itself as the argument, not a pointer to it */
+    if (ThreadCtl(_NTO_TCTL_RUNMASK, (void *)(uintptr_t)1) == -1)
         fprintf(stderr, "rt_demo: cannot pin to CPU 0\n");
 }
 
@@ -97,10 +98,15 @@ int main(int argc, char **argv)
 
     long long next = now_ns(), end = next + duration * NS, worst = 0;
     long cycles = 0, misses = 0;
+    long long late_sum = 0, late_max = 0;
     do {
         next += period * MS;
         struct timespec at = { next / NS, next % NS };
         clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &at, NULL);
+        long long late = now_ns() - next; /* release -> actual wake-up */
+        late_sum += late;
+        if (late > late_max)
+            late_max = late;
         spin_ns(work * MS);
         long long response = now_ns() - next; /* release -> end of work */
         cycles++;
@@ -110,6 +116,7 @@ int main(int argc, char **argv)
             misses++;
     } while (next < end);
 
+    printf("wake-up lateness: mean %.3f ms, max %.3f ms\n", late_sum / 1e6 / cycles, late_max / 1e6);
     printf("%ld cycles, worst response %.3f ms, %ld deadline misses -> %s\n",
            cycles, worst / 1e6, misses, misses ? "FAIL" : "PASS");
     return misses ? 1 : 0;
